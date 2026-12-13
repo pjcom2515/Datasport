@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>data_sport — รายการข้อมูลกีฬา</title>
+  <style>
+    :root {
+      --bg: #f4f6fa;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --error-bg: #fef2f2;
+      --error-border: #fecaca;
+      --error-text: #991b1b;
+      --radius: 12px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    .container {
+      max-width: 1024px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .header-title h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .header-title p {
+      margin: 2px 0 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #ffffff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #error-panel {
+      display: none;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      font-size: 0.875rem;
+    }
+
+    #error-panel.visible {
+      display: block;
+    }
+
+    .error-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .error-close {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .error-close:hover {
+      background: rgba(153, 27, 27, 0.1);
+    }
+
+    #error-detail {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* ป้องกันตารางล้นหน้าจอ iPad และมือถือ */
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: auto;
+      font-size: 0.875rem;
+    }
+
+    thead {
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      text-align: left;
+      padding: 12px 14px;
+      font-weight: 600;
+      color: #334155;
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      max-width: 260px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .status-box {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.925rem;
+    }
+
+    .null-val {
+      color: #94a3b8;
+      font-style: italic;
+    }
+
+    /* ปรับระยะห่างให้เหมาะกับขนาดหน้าจอ iPad (768px - 1024px) */
+    @media (max-width: 1024px) {
+      body {
+        padding: 14px;
+      }
+
+      th, td {
+        padding: 10px 11px;
+        font-size: 0.82rem;
+        max-width: 200px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="header-title">
+        <h1>รายการข้อมูลกีฬา (data_sport)</h1>
+        <p id="columns-info">กำลังตรวจสอบคอลัมน์จากข้อมูล...</p>
+      </div>
+      <div class="toolbar">
+        <span id="row-count" class="badge">0 รายการ</span>
+        <button id="refresh-btn" class="btn" type="button">รีเฟรชข้อมูล</button>
+      </div>
+    </header>
+
+    <div id="error-panel" role="alert" aria-live="assertive">
+      <div class="error-header">
+        <span id="error-title">เกิดข้อผิดพลาดในการดึงข้อมูล</span>
+        <button id="error-close" class="error-close" type="button" aria-label="ปิดแผงแจ้งเตือน">&times;</button>
+      </div>
+      <p id="error-detail"></p>
+    </div>
+
+    <main class="card">
+      <div id="status-box" class="status-box">กำลังโหลดข้อมูลจาก Supabase...</div>
+      <div id="table-wrap" class="table-wrap" style="display: none;">
+        <table>
+          <thead id="table-head"></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // ตั้งค่า Supabase REST Endpoint และคีย์สาธารณะ
+    const SUPABASE_REST_URL = "https://aihhwrfayqvsstumzncw.supabase.co/rest/v1/";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_e4Ek1zDnBrfPq_lJiZBszg_Tva9gEHT";
+    const TABLE_NAME = "data_sport";
+
+    // หากต้องการระบุคอลัมน์เจาะจง สามารถใส่เป็น array เช่น ["id", "name", "sport_type"]
+    // หากปล่อยเป็น [] ระบบจะดึงทุกคอลัมน์ (*) และสร้างคอลัมน์อัตโนมัติตามข้อมูลจริง
+    const SELECTED_COLUMNS = [];
+
+    const errorPanel = document.getElementById("error-panel");
+    const errorTitle = document.getElementById("error-title");
+    const errorDetail = document.getElementById("error-detail");
+    const errorClose = document.getElementById("error-close");
+    const statusBox = document.getElementById("status-box");
+    const tableWrap = document.getElementById("table-wrap");
+    const tableHead = document.getElementById("table-head");
+    const tableBody = document.getElementById("table-body");
+    const rowCountBadge = document.getElementById("row-count");
+    const columnsInfo = document.getElementById("columns-info");
+    const refreshBtn = document.getElementById("refresh-btn");
+
+    function showError(title, detail) {
+      errorTitle.textContent = title || "เกิดข้อผิดพลาด";
+      errorDetail.textContent = detail || "ไม่ทราบสาเหตุแน่ชัด";
+      errorPanel.classList.add("visible");
+    }
+
+    function clearError() {
+      errorPanel.classList.remove("visible");
+      errorTitle.textContent = "";
+      errorDetail.textContent = "";
+    }
+
+    function buildEndpointUrl() {
+      const base = SUPABASE_REST_URL.endsWith("/")
+        ? SUPABASE_REST_URL
+        : `${SUPABASE_REST_URL}/`;
+      const url = new URL(`${encodeURIComponent(TABLE_NAME)}`, base);
+
+      if (Array.isArray(SELECTED_COLUMNS) && SELECTED_COLUMNS.length > 0) {
+        url.searchParams.set("select", SELECTED_COLUMNS.join(","));
+      } else {
+        url.searchParams.set("select", "*");
+      }
+      return url.toString();
+    }
+
+    function formatCellValue(value) {
+      if (value === null || value === undefined) {
+        const span = document.createElement("span");
+        span.className = "null-val";
+        span.textContent = "-";
+        return span;
+      }
+      if (typeof value === "object") {
+        return document.createTextNode(JSON.stringify(value));
+      }
+      return document.createTextNode(String(value));
+    }
+
+    function resolveColumns(rows) {
+      if (Array.isArray(SELECTED_COLUMNS) && SELECTED_COLUMNS.length > 0) {
+        return SELECTED_COLUMNS;
+      }
+      const keySet = new Set();
+      for (const row of rows) {
+        if (row && typeof row === "object") {
+          Object.keys(row).forEach((k) => keySet.add(k));
+        }
+      }
+      return Array.from(keySet);
+    }
+
+    function renderTable(rows) {
+      tableHead.innerHTML = "";
+      tableBody.innerHTML = "";
+
+      if (!Array.isArray(rows) || rows.length === 0) {
+        rowCountBadge.textContent = "0 รายการ";
+        columnsInfo.textContent = Array.isArray(SELECTED_COLUMNS) && SELECTED_COLUMNS.length > 0
+          ? `คอลัมน์ที่เลือก: ${SELECTED_COLUMNS.join(", ")}`
+          : "คอลัมน์: ทั้งหมด (*)";
+        tableWrap.style.display = "none";
+        statusBox.style.display = "block";
+        statusBox.textContent = "ไม่พบข้อมูลในตาราง data_sport";
+        return;
+      }
+
+      const columns = resolveColumns(rows);
+      rowCountBadge.textContent = `${rows.length.toLocaleString("th-TH")} รายการ`;
+      columnsInfo.textContent = `คอลัมน์ (${columns.length}): ${columns.join(", ")}`;
+
+      const headerRow = document.createElement("tr");
+      for (const col of columns) {
+        const th = document.createElement("th");
+        th.textContent = col;
+        headerRow.appendChild(th);
+      }
+      tableHead.appendChild(headerRow);
+
+      const fragment = document.createDocumentFragment();
+      for (const row of rows) {
+        const tr = document.createElement("tr");
+        for (const col of columns) {
+          const td = document.createElement("td");
+          td.appendChild(formatCellValue(row ? row[col] : null));
+          tr.appendChild(td);
+        }
+        fragment.appendChild(tr);
+      }
+      tableBody.appendChild(fragment);
+
+      statusBox.style.display = "none";
+      tableWrap.style.display = "block";
+    }
+
+    async function loadSportsData() {
+      clearError();
+      refreshBtn.disabled = true;
+      refreshBtn.textContent = "กำลังโหลด...";
+      if (tableWrap.style.display === "none") {
+        statusBox.style.display = "block";
+        statusBox.textContent = "กำลังโหลดข้อมูลจาก Supabase...";
+      }
+
+      try {
+        const endpoint = buildEndpointUrl();
+        const response = await fetch(endpoint, {
+          method: "GET",
+          headers: {
+            "apikey": SUPABASE_PUBLISHABLE_KEY,
+            "Authorization": `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+            "Accept": "application/json"
+          }
+        });
+
+        const rawText = await response.text();
+        let parsedData = null;
+
+        if (rawText) {
+          try {
+            parsedData = JSON.parse(rawText);
+          } catch (parseErr) {
+            throw new Error(`ไม่สามารถแปลงผลลัพธ์เป็น JSON ได้ (HTTP ${response.status}): ${rawText}`);
+          }
+        }
+
+        if (!response.ok) {
+          const errMsg = parsedData && typeof parsedData === "object"
+            ? JSON.stringify(parsedData, null, 2)
+            : (rawText || `HTTP Status ${response.status}`);
+          throw new Error(`HTTP ${response.status} ${response.statusText}\n${errMsg}`);
+        }
+
+        if (!Array.isArray(parsedData)) {
+          throw new Error(`รูปแบบข้อมูลที่ได้รับไม่ใช่ Array:\n${JSON.stringify(parsedData, null, 2)}`);
+        }
+
+        renderTable(parsedData);
+      } catch (err) {
+        showError(
+          "ไม่สามารถดึงข้อมูลจากตาราง data_sport ได้",
+          err && err.message ? err.message : String(err)
+        );
+        if (tableWrap.style.display === "none") {
+          statusBox.textContent = "โหลดข้อมูลไม่สำเร็จ กรุณาตรวจสอบรายละเอียดในแผงข้อผิดพลาดด้านบน";
+        }
+      } finally {
+        refreshBtn.disabled = false;
+        refreshBtn.textContent = "รีเฟรชข้อมูล";
+      }
+    }
+
+    errorClose.addEventListener("click", clearError);
+    refreshBtn.addEventListener("click", loadSportsData);
+    window.addEventListener("DOMContentLoaded", loadSportsData);
+  </script>
+</body>
+</html>
